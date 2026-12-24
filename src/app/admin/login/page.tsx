@@ -33,7 +33,7 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-sm flex-col items-center px-5 py-24">
+    <div className="mx-auto flex max-w-sm flex-col items-center px-5 py-16 sm:py-24">
       <span className="text-4xl">🔒</span>
       <h1 className="mt-3 font-heading text-3xl text-pink-dark">Admin Login</h1>
       <form onSubmit={handleSubmit} className="mt-6 w-full space-y-3">
@@ -49,7 +49,7 @@ export default function AdminLoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-full bg-pink-dark px-5 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-50"
+          className="min-h-12 w-full rounded-full bg-pink-deep px-5 text-sm font-medium text-white transition hover:opacity-90 active:scale-[0.97] disabled:opacity-50"
         >
           {submitting ? "Checking..." : "Enter"}
         </button>

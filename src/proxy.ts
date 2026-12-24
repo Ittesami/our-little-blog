@@ -6,14 +6,17 @@ export async function proxy(request: NextRequest) {
 
   const isAdminPage = pathname.startsWith("/admin") && pathname !== "/admin/login";
   const isCommentRoute = /^\/api\/posts\/[^/]+\/comments/.test(pathname);
+  // The visitor sends notes with a public POST; reading, marking seen and deleting are admin-only.
+  const isPublicLetterSend = pathname === "/api/letters" && request.method === "POST";
   const isProtectedApi =
     (pathname.startsWith("/api/posts") ||
       pathname.startsWith("/api/messages") ||
       pathname.startsWith("/api/cloudinary")) &&
     request.method !== "GET" &&
     !isCommentRoute;
+  const isProtectedLetterApi = pathname.startsWith("/api/letters") && !isPublicLetterSend;
 
-  if (!isAdminPage && !isProtectedApi) {
+  if (!isAdminPage && !isProtectedApi && !isProtectedLetterApi) {
     return NextResponse.next();
   }
 
@@ -32,5 +35,11 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/posts/:path*", "/api/messages/:path*", "/api/cloudinary/:path*"],
+  matcher: [
+    "/admin/:path*",
+    "/api/posts/:path*",
+    "/api/messages/:path*",
+    "/api/cloudinary/:path*",
+    "/api/letters/:path*",
+  ],
 };

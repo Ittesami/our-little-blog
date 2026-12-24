@@ -15,7 +15,7 @@ export default function LogoutButton() {
     <button
       type="button"
       onClick={handleLogout}
-      className="rounded-full border border-border px-4 py-1.5 text-xs text-muted transition hover:text-pink-dark"
+      className="flex min-h-11 items-center rounded-full border border-border px-4 text-xs text-muted transition hover:text-pink-dark active:scale-[0.97]"
     >
       Log out
     </button>

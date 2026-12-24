@@ -45,8 +45,8 @@ export default function HomeExplorer({
 
   return (
     <div>
-      <div className="mb-8 flex flex-wrap items-center gap-2 rounded-full border border-border bg-surface px-4 py-2">
-        <label htmlFor="browse-date" className="text-sm text-muted">
+      <div className="mb-6 flex items-center gap-2 rounded-3xl border border-border bg-surface p-2 pl-4 sm:mb-8">
+        <label htmlFor="browse-date" className="shrink-0 text-sm text-muted">
           Browse a date
         </label>
         <input
@@ -54,15 +54,15 @@ export default function HomeExplorer({
           type="date"
           value={selectedDate}
           onChange={(e) => handleDateChange(e.target.value)}
-          className="rounded-full border border-border bg-background px-3 py-1 text-sm outline-none focus:border-pink-dark"
+          className="min-w-0 flex-1 rounded-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-pink-dark"
         />
         {selectedDate && (
           <button
             type="button"
             onClick={() => handleDateChange("")}
-            className="text-xs text-muted underline hover:text-pink-dark"
+            className="flex min-h-11 shrink-0 items-center rounded-full px-3 text-xs text-muted underline active:scale-[0.97]"
           >
-            Show everything
+            Show all
           </button>
         )}
       </div>

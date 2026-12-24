@@ -181,7 +181,7 @@ export default function NewPostForm() {
       <button
         type="submit"
         disabled={submitting || hasConflictingMessage}
-        className="rounded-full bg-pink-dark px-5 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-50"
+        className="min-h-11 w-full rounded-full bg-pink-deep px-5 text-sm font-medium text-white transition hover:opacity-90 active:scale-[0.97] disabled:opacity-50 sm:w-auto"
       >
         {submitting ? (uploadStatus ? "Uploading..." : "Posting...") : "Publish post"}
       </button>

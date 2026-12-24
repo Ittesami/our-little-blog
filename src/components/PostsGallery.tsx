@@ -79,8 +79,8 @@ export default function PostsGallery({
             onClick={() => setView("grid")}
             aria-label="Grid view"
             aria-pressed={view === "grid"}
-            className={`rounded-full px-3 py-1 text-sm transition ${
-              view === "grid" ? "bg-pink-dark text-white" : "text-muted"
+            className={`flex min-h-9 min-w-11 items-center justify-center rounded-full px-3 text-sm transition pointer-coarse:min-h-11 ${
+              view === "grid" ? "bg-pink-deep text-white" : "text-muted"
             }`}
           >
             ⚏
@@ -90,8 +90,8 @@ export default function PostsGallery({
             onClick={() => setView("list")}
             aria-label="List view"
             aria-pressed={view === "list"}
-            className={`rounded-full px-3 py-1 text-sm transition ${
-              view === "list" ? "bg-pink-dark text-white" : "text-muted"
+            className={`flex min-h-9 min-w-11 items-center justify-center rounded-full px-3 text-sm transition pointer-coarse:min-h-11 ${
+              view === "list" ? "bg-pink-deep text-white" : "text-muted"
             }`}
           >
             ☰
@@ -100,7 +100,7 @@ export default function PostsGallery({
       </div>
 
       {view === "grid" ? (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
           {posts.map((post) => {
             const cover = post.media[0];
             return (
@@ -123,7 +123,7 @@ export default function PostsGallery({
 
                 {cover && (
                   <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/70 via-black/10 to-transparent p-2">
-                    <p className="text-[10px] text-white/85">
+                    <p className="text-[11px] text-white/90">
                       {format(new Date(post.date), "MMM d, yyyy")}
                     </p>
                     <p className="line-clamp-1 text-xs font-semibold text-white">
@@ -175,7 +175,7 @@ export default function PostsGallery({
                 {post.content && (
                   <div className="px-4 pb-3">
                     <p
-                      className={`whitespace-pre-wrap text-sm leading-relaxed ${
+                      className={`whitespace-pre-wrap break-words text-sm leading-relaxed ${
                         expandedIds.has(post.id) ? "" : "line-clamp-3"
                       }`}
                     >
@@ -185,7 +185,7 @@ export default function PostsGallery({
                       <button
                         type="button"
                         onClick={(e) => toggleExpanded(post.id, e)}
-                        className="mt-1 text-xs font-medium text-pink-dark hover:underline"
+                        className="-ml-2 mt-1 flex min-h-9 items-center px-2 text-xs font-medium text-pink-deep hover:underline pointer-coarse:min-h-11"
                       >
                         {expandedIds.has(post.id) ? "View less" : "View more"}
                       </button>

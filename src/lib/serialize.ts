@@ -1,6 +1,7 @@
 import type { IPost } from "@/models/Post";
 import type { IMessage } from "@/models/Message";
 import type { IComment } from "@/models/Comment";
+import type { ILetter } from "@/models/Letter";
 
 export function serializePost(post: IPost) {
   return {
@@ -19,6 +20,15 @@ export function serializeMessage(message: IMessage) {
     id: message._id.toString(),
     date: message.date.toISOString(),
     text: message.text,
+  };
+}
+
+export function serializeLetter(letter: ILetter) {
+  return {
+    id: letter._id.toString(),
+    text: letter.text,
+    seenAt: letter.seenAt ? letter.seenAt.toISOString() : null,
+    createdAt: letter.createdAt.toISOString(),
   };
 }
 

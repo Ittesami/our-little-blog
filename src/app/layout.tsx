@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
@@ -23,6 +23,13 @@ const caveat = localFont({
 export const metadata: Metadata = {
   title: "Our Little Blog",
   description: "A cozy corner for our days together.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#fffefe",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

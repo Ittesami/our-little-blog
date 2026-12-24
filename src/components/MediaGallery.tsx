@@ -1,14 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import type { PostMedia } from "@/components/PostsGallery";
+
+const SWIPE_DISTANCE = 50;
 
 function Slide({ item, alt, priority }: { item: PostMedia; alt: string; priority: boolean }) {
   if (item.type === "video") {
     return (
       <video
         controls
+        playsInline
+        preload="metadata"
         className="absolute inset-0 h-full w-full object-contain"
         src={item.url}
       />
@@ -28,6 +32,7 @@ function Slide({ item, alt, priority }: { item: PostMedia; alt: string; priority
 
 export default function MediaGallery({ media, alt }: { media: PostMedia[]; alt: string }) {
   const [index, setIndex] = useState(0);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   if (media.length === 0) return null;
 
@@ -36,7 +41,13 @@ export default function MediaGallery({ media, alt }: { media: PostMedia[]; alt: 
     return (
       <div className="mt-6">
         {item.type === "video" ? (
-          <video controls className="w-full rounded-2xl bg-black" src={item.url} />
+          <video
+            controls
+            playsInline
+            preload="metadata"
+            className="w-full rounded-2xl bg-black"
+            src={item.url}
+          />
         ) : (
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl">
             <Slide item={item} alt={alt} priority />
@@ -52,16 +63,43 @@ export default function MediaGallery({ media, alt }: { media: PostMedia[]; alt: 
     setIndex((i + media.length) % media.length);
   }
 
+  // Swipe left/right to change slide. Mostly-vertical drags are left alone so the page can still scroll,
+  // and swipes that start on a video's controls are ignored so scrubbing doesn't flip the slide.
+  function handleTouchStart(e: React.TouchEvent) {
+    if (current.type === "video" && (e.target as HTMLElement).closest("video")) {
+      touchStart.current = null;
+      return;
+    }
+    const t = e.touches[0];
+    touchStart.current = { x: t.clientX, y: t.clientY };
+  }
+
+  function handleTouchEnd(e: React.TouchEvent) {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    goTo(dx < 0 ? index + 1 : index - 1);
+  }
+
   return (
     <div className="mt-6">
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-black">
+      <div
+        className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-black"
+        style={{ touchAction: "pan-y" }}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
         <Slide key={current.url} item={current} alt={`${alt} ${index + 1}`} priority={index === 0} />
 
         <button
           type="button"
           onClick={() => goTo(index - 1)}
           aria-label="Previous"
-          className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70"
+          className="absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-xl text-white transition active:scale-[0.95] pointer-coarse:h-11 pointer-coarse:w-11"
         >
           ‹
         </button>
@@ -69,7 +107,7 @@ export default function MediaGallery({ media, alt }: { media: PostMedia[]; alt: 
           type="button"
           onClick={() => goTo(index + 1)}
           aria-label="Next"
-          className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70"
+          className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-xl text-white transition active:scale-[0.95] pointer-coarse:h-11 pointer-coarse:w-11"
         >
           ›
         </button>
@@ -79,7 +117,7 @@ export default function MediaGallery({ media, alt }: { media: PostMedia[]; alt: 
         </span>
       </div>
 
-      <div className="mt-2 flex justify-center gap-1.5">
+      <div className="mt-1 flex justify-center">
         {media.map((item, i) => (
           <button
             key={item.url}
@@ -87,10 +125,14 @@ export default function MediaGallery({ media, alt }: { media: PostMedia[]; alt: 
             onClick={() => goTo(i)}
             aria-label={`Go to item ${i + 1}`}
             aria-current={i === index}
-            className={`h-1.5 rounded-full transition-all ${
-              i === index ? "w-5 bg-pink-dark" : "w-1.5 bg-border"
-            }`}
-          />
+            className="flex h-8 items-center justify-center px-1.5 pointer-coarse:h-11"
+          >
+            <span
+              className={`block h-1.5 rounded-full transition-all ${
+                i === index ? "w-5 bg-pink-dark" : "w-1.5 bg-border"
+              }`}
+            />
+          </button>
         ))}
       </div>
     </div>

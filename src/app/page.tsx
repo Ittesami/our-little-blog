@@ -4,6 +4,7 @@ import Message, { type IMessage } from "@/models/Message";
 import { serializePost, serializeMessage } from "@/lib/serialize";
 import { startOfUtcToday } from "@/lib/date";
 import HomeExplorer from "@/components/HomeExplorer";
+import SendNote from "@/components/SendNote";
 
 export const dynamic = "force-dynamic";
 
@@ -18,11 +19,12 @@ export default async function HomePage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-4xl px-5 py-10">
+    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-5 sm:py-10">
       <HomeExplorer
         initialPosts={posts.map((p) => serializePost(p as unknown as IPost))}
         initialMessage={todayMessage ? serializeMessage(todayMessage as unknown as IMessage) : null}
       />
+      <SendNote />
     </div>
   );
 }
