@@ -30,6 +30,9 @@ export default async function EditPostPage(props: PageProps<"/admin/posts/[id]/e
           content: post.content,
           date: post.date.toISOString().slice(0, 10),
           media: post.media.map((m) => ({ url: m.url, publicId: m.publicId, type: m.type })),
+          location: post.location
+            ? { name: post.location.name, lat: post.location.lat, lng: post.location.lng }
+            : null,
         }}
       />
     </div>

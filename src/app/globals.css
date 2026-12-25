@@ -87,14 +87,123 @@ label {
   padding-top: env(safe-area-inset-top);
 }
 
-/* 5rem leaves room for the floating "Write me a note" button. */
+/* Room for the tab bar on phones (and the floating note button on larger screens). */
 .safe-bottom {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 5rem);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 5.5rem);
 }
 
-/* Floating button sits above the home bar. */
+.tabbar {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
 .fab {
-  bottom: calc(env(safe-area-inset-bottom) + 1rem);
+  bottom: 1rem;
+}
+
+@media (min-width: 640px) {
+  .safe-bottom {
+    padding-bottom: 5rem;
+  }
+}
+
+/* While typing on a phone, give the room back to the page instead of floating the tab bar over the keyboard. */
+@media (max-width: 639px) {
+  body:has(textarea:focus, input:not([type="date"]):not([type="file"]):focus) .tabbar {
+    display: none;
+  }
+}
+
+/* Admin section switcher sits just under the header. */
+.admin-tabs {
+  top: calc(env(safe-area-inset-top) + 3.5rem);
+}
+
+/* The page behind an open sheet stays put. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* ---- Little touches ---- */
+
+.envelope-icon {
+  animation: envelope-wiggle 2.4s ease-in-out 0.6s 2;
+}
+
+@keyframes envelope-wiggle {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  76% {
+    transform: rotate(-9deg);
+  }
+  84% {
+    transform: rotate(8deg);
+  }
+  92% {
+    transform: rotate(-4deg);
+  }
+}
+
+.note-open {
+  animation: note-open 320ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes note-open {
+  from {
+    transform: translateY(8px) scale(0.95);
+    opacity: 0;
+  }
+}
+
+.float-heart {
+  animation: float-heart 900ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes float-heart {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-110px) scale(1.2);
+    opacity: 0;
+  }
+}
+
+.polaroid {
+  transition: transform 180ms ease;
+}
+
+.polaroid:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .polaroid:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.heart-pin {
+  font-size: 30px;
+  line-height: 36px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .envelope-icon {
+    animation: none;
+  }
+
+  .note-open,
+  .float-heart {
+    animation-name: sheet-fade;
+  }
 }
 
 /* Bottom sheet on phones, centred card on larger screens. */

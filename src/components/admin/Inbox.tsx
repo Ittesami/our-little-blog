@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { format, isToday, isYesterday } from "date-fns";
+import { asMp3 } from "@/lib/audio";
 
 interface LetterItem {
   id: string;
   text: string;
+  audioUrl: string | null;
   seenAt: string | null;
   createdAt: string;
 }
@@ -48,6 +51,8 @@ function groupByDay(letters: LetterItem[]): { key: string; label: string; items:
 }
 
 export default function Inbox({ initialUnseenCount }: { initialUnseenCount: number }) {
+  // Refreshing the server data keeps the unseen badge on the admin tab in step.
+  const router = useRouter();
   const [view, setView] = useState<View>("unseen");
   const [day, setDay] = useState(todayInputValue());
   const [letters, setLetters] = useState<LetterItem[]>([]);
@@ -120,6 +125,7 @@ export default function Inbox({ initialUnseenCount }: { initialUnseenCount: numb
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error();
       setUnseenCount(data.unseenCount);
+      router.refresh();
     } catch {
       setLetters(before);
       reload();
@@ -134,6 +140,7 @@ export default function Inbox({ initialUnseenCount }: { initialUnseenCount: numb
       return;
     }
     reload();
+    router.refresh();
   }
 
   async function remove(id: string) {
@@ -146,6 +153,7 @@ export default function Inbox({ initialUnseenCount }: { initialUnseenCount: numb
     setLetters((prev) => prev.filter((l) => l.id !== id));
     const data = await res.json().catch(() => null);
     if (data) setUnseenCount(data.unseenCount);
+    router.refresh();
   }
 
   const tabClass = (active: boolean) =>
@@ -264,6 +272,9 @@ export default function Inbox({ initialUnseenCount }: { initialUnseenCount: numb
                       >
                         {letter.text}
                       </p>
+                      {letter.audioUrl && (
+                        <audio controls preload="none" src={asMp3(letter.audioUrl)} className="mt-2 w-full" />
+                      )}
                       <div className="mt-3 flex items-center justify-between gap-2">
                         <button
                           type="button"

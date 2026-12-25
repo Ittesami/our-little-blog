@@ -8,6 +8,7 @@ import { serializePost } from "@/lib/serialize";
 import { MAX_MEDIA_ITEMS } from "@/lib/constants";
 import { parseDateOnly } from "@/lib/date";
 import { parseMediaInput } from "@/lib/media";
+import { parseLocationInput } from "@/lib/location";
 
 export async function GET(
   _request: NextRequest,
@@ -56,6 +57,12 @@ export async function PATCH(
     );
   }
 
+  // `location` left out keeps the saved place; `null` removes it.
+  const location = body?.location === undefined ? undefined : parseLocationInput(body.location);
+  if (body?.location !== undefined && location === undefined) {
+    return NextResponse.json({ error: "Invalid place" }, { status: 400 });
+  }
+
   await connectToDatabase();
 
   const post = await Post.findById(id);
@@ -83,6 +90,7 @@ export async function PATCH(
   post.content = content.trim();
   post.date = postDate;
   post.media = media;
+  if (location !== undefined) post.location = location;
   await post.save();
 
   return NextResponse.json({ post: serializePost(post) });

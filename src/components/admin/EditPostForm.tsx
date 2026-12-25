@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { MAX_MEDIA_ITEMS } from "@/lib/constants";
 import { uploadMediaFiles } from "@/lib/uploadMedia";
+import LocationPicker, { type Place } from "@/components/admin/LocationPicker";
 
 interface ExistingMedia {
   url: string;
@@ -18,6 +19,7 @@ interface EditablePost {
   content: string;
   date: string;
   media: ExistingMedia[];
+  location: Place | null;
 }
 
 export default function EditPostForm({ post }: { post: EditablePost }) {
@@ -25,6 +27,7 @@ export default function EditPostForm({ post }: { post: EditablePost }) {
   const [title, setTitle] = useState(post.title);
   const [content, setContent] = useState(post.content);
   const [date, setDate] = useState(post.date);
+  const [location, setLocation] = useState<Place | null>(post.location);
   const [existingMedia, setExistingMedia] = useState<ExistingMedia[]>(post.media);
   const [newFiles, setNewFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -106,7 +109,7 @@ export default function EditPostForm({ post }: { post: EditablePost }) {
       const res = await fetch(`/api/posts/${post.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, content, date, media }),
+        body: JSON.stringify({ title, content, date, media, location }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error ?? "Something went wrong. Please try again.");
@@ -154,6 +157,7 @@ export default function EditPostForm({ post }: { post: EditablePost }) {
           className="mt-1 w-full rounded-2xl border border-border bg-background px-4 py-2 text-sm outline-none focus:border-pink-dark disabled:opacity-50"
         />
       </div>
+      <LocationPicker value={location} onChange={setLocation} />
       {hasConflictingMessage && !checkingDate && (
         <p className="text-sm text-red-500">
           This day already has a message. Remove it first if you want to move this post there.

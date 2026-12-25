@@ -6,7 +6,7 @@ import Post, { type IPost } from "@/models/Post";
 import Comment, { type IComment } from "@/models/Comment";
 import { serializePost, serializeComment } from "@/lib/serialize";
 import CommentSection from "@/components/CommentSection";
-import MediaGallery from "@/components/MediaGallery";
+import PostMoments from "@/components/PostMoments";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +31,7 @@ export default async function PostPage(props: PageProps<"/post/[id]">) {
   const serializedComments = comments.map((c) => serializeComment(c as unknown as IComment));
 
   return (
-    <article className="mx-auto max-w-2xl px-4 py-6 sm:px-5 sm:py-10">
+    <article className="mx-auto max-w-2xl px-4 py-3 sm:px-5 sm:py-10">
       <Link href="/" className="-ml-3 flex min-h-11 w-fit items-center px-3 text-sm text-muted hover:text-pink-dark">
         ← back
       </Link>
@@ -39,9 +39,15 @@ export default async function PostPage(props: PageProps<"/post/[id]">) {
       <h1 className="mt-2 break-words font-heading text-4xl text-pink-dark">{serializedPost.title}</h1>
       <p className="mt-1 text-sm text-muted">
         {format(new Date(serializedPost.date), "EEEE, MMMM d, yyyy")}
+        {serializedPost.location?.name && `, in ${serializedPost.location.name}`}
       </p>
 
-      <MediaGallery media={serializedPost.media} alt={serializedPost.title} />
+      <PostMoments
+        postId={serializedPost.id}
+        media={serializedPost.media}
+        alt={serializedPost.title}
+        hearts={serializedPost.hearts}
+      />
 
       <div className="mt-6 whitespace-pre-wrap break-words text-base leading-relaxed">
         {serializedPost.content}

@@ -1,20 +1,24 @@
 import { connectToDatabase } from "@/lib/mongodb";
 import Post, { type IPost } from "@/models/Post";
 import Letter from "@/models/Letter";
+import OpenWhen, { type IOpenWhen } from "@/models/OpenWhen";
+import OpenWhenAdmin from "@/components/admin/OpenWhenAdmin";
 import { serializePost } from "@/lib/serialize";
 import NewPostForm from "@/components/admin/NewPostForm";
 import MessageForm from "@/components/admin/MessageForm";
 import PostsList from "@/components/admin/PostsList";
 import LogoutButton from "@/components/admin/LogoutButton";
 import Inbox from "@/components/admin/Inbox";
+import AdminTabs from "@/components/admin/AdminTabs";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
   await connectToDatabase();
-  const [posts, unseenCount] = await Promise.all([
+  const [posts, unseenCount, openWhen] = await Promise.all([
     Post.find().sort({ date: -1 }).lean(),
     Letter.countDocuments({ seenAt: null }),
+    OpenWhen.find().sort({ createdAt: 1 }).lean<IOpenWhen[]>(),
   ]);
 
   return (
@@ -24,25 +28,40 @@ export default async function AdminPage() {
         <LogoutButton />
       </div>
 
-      <section className="mt-6 sm:mt-8">
-        <h2 className="font-heading text-2xl text-pink-dark">Notes from Ishra</h2>
-        <Inbox initialUnseenCount={unseenCount} />
-      </section>
-
-      <section className="mt-10">
-        <h2 className="font-heading text-2xl text-pink-dark">Message for the day</h2>
-        <MessageForm />
-      </section>
-
-      <section className="mt-10">
-        <h2 className="font-heading text-2xl text-pink-dark">New post</h2>
-        <NewPostForm />
-      </section>
-
-      <section className="mt-10">
-        <h2 className="font-heading text-2xl text-pink-dark">All posts</h2>
-        <PostsList posts={posts.map((p) => serializePost(p as unknown as IPost))} />
-      </section>
+      <AdminTabs
+        sections={[
+          {
+            id: "notes",
+            label: "Notes",
+            title: "Notes from Ishra",
+            badge: unseenCount,
+            content: <Inbox initialUnseenCount={unseenCount} />,
+          },
+          { id: "message", label: "Message", title: "Message for the day", content: <MessageForm /> },
+          { id: "post", label: "New post", title: "New post", content: <NewPostForm /> },
+          {
+            id: "open-when",
+            label: "Open when",
+            title: "Open when letters",
+            content: (
+              <OpenWhenAdmin
+                letters={openWhen.map((l) => ({
+                  id: l._id.toString(),
+                  label: l.label,
+                  text: l.text,
+                  openedAt: l.openedAt ? l.openedAt.toISOString() : null,
+                }))}
+              />
+            ),
+          },
+          {
+            id: "posts",
+            label: "Posts",
+            title: "All posts",
+            content: <PostsList posts={posts.map((p) => serializePost(p as unknown as IPost))} />,
+          },
+        ]}
+      />
     </div>
   );
 }

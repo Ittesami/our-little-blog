@@ -2,24 +2,41 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Letter, { type ILetter } from "@/models/Letter";
 import { serializeLetter } from "@/lib/serialize";
+import { uploadVoice } from "@/lib/cloudinary";
+import { MAX_VOICE_BYTES } from "@/lib/constants";
 
 const MAX_LETTER_LENGTH = 2000;
 const MAX_PER_HOUR = 20;
 const LIST_LIMIT = 100;
 
-// Public: the visitor sends a note. (Everything else here is admin-only, see src/proxy.ts.)
+// Public: the visitor sends a note, as JSON (text) or form data (text and a voice recording).
+// Everything else here is admin-only, see src/proxy.ts.
 export async function POST(request: NextRequest) {
-  const body = await request.json().catch(() => null);
-  const text = typeof body?.text === "string" ? body.text.trim() : "";
+  let text = "";
+  let voice: File | null = null;
 
-  if (!text) {
-    return NextResponse.json({ error: "Write something first." }, { status: 400 });
+  if (request.headers.get("content-type")?.startsWith("multipart/form-data")) {
+    const form = await request.formData().catch(() => null);
+    const rawText = form?.get("text");
+    const rawVoice = form?.get("voice");
+    text = typeof rawText === "string" ? rawText.trim() : "";
+    voice = rawVoice instanceof File && rawVoice.size > 0 ? rawVoice : null;
+  } else {
+    const body = await request.json().catch(() => null);
+    text = typeof body?.text === "string" ? body.text.trim() : "";
+  }
+
+  if (!text && !voice) {
+    return NextResponse.json({ error: "Write or record something first." }, { status: 400 });
   }
   if (text.length > MAX_LETTER_LENGTH) {
     return NextResponse.json(
       { error: `Notes can be up to ${MAX_LETTER_LENGTH} characters.` },
       { status: 400 }
     );
+  }
+  if (voice && (voice.size > MAX_VOICE_BYTES || !voice.type.startsWith("audio/"))) {
+    return NextResponse.json({ error: "That recording is too long to send." }, { status: 400 });
   }
 
   await connectToDatabase();
@@ -35,7 +52,20 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const letter = await Letter.create({ text });
+  let audio = null;
+  if (voice) {
+    try {
+      audio = await uploadVoice(Buffer.from(await voice.arrayBuffer()));
+    } catch (error) {
+      console.error("Voice note upload failed", error);
+      return NextResponse.json(
+        { error: "Couldn't upload the recording. Please try again." },
+        { status: 502 }
+      );
+    }
+  }
+
+  const letter = await Letter.create({ text, audio });
   return NextResponse.json({ letter: serializeLetter(letter) }, { status: 201 });
 }
 

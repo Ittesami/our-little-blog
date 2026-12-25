@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { format } from "date-fns";
+import Scrapbook from "@/components/Scrapbook";
 
 export interface PostMedia {
   url: string;
@@ -17,6 +18,8 @@ export interface PostSummary {
   date: string;
   media: PostMedia[];
   commentCount: number;
+  hearts: number;
+  location: { name: string; lat: number; lng: number } | null;
 }
 
 function videoPosterUrl(url: string): string {
@@ -44,7 +47,7 @@ export default function PostsGallery({
   posts: PostSummary[];
   emptyMessage?: string;
 }) {
-  const [view, setView] = useState<"grid" | "list">("grid");
+  const [view, setView] = useState<"grid" | "list" | "scrapbook">("grid");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
 
   function toggleExpanded(id: string, e: React.MouseEvent) {
@@ -96,10 +99,23 @@ export default function PostsGallery({
           >
             ☰
           </button>
+          <button
+            type="button"
+            onClick={() => setView("scrapbook")}
+            aria-label="Scrapbook view"
+            aria-pressed={view === "scrapbook"}
+            className={`flex min-h-9 min-w-11 items-center justify-center rounded-full px-3 text-sm transition pointer-coarse:min-h-11 ${
+              view === "scrapbook" ? "bg-pink-deep text-white" : "text-muted"
+            }`}
+          >
+            ❀
+          </button>
         </div>
       </div>
 
-      {view === "grid" ? (
+      {view === "scrapbook" ? (
+        <Scrapbook posts={posts} />
+      ) : view === "grid" ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
           {posts.map((post) => {
             const cover = post.media[0];

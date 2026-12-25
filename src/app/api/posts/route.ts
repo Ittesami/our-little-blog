@@ -6,6 +6,7 @@ import { serializePost } from "@/lib/serialize";
 import { MAX_MEDIA_ITEMS } from "@/lib/constants";
 import { parseDateOnly, utcDayRange } from "@/lib/date";
 import { parseMediaInput } from "@/lib/media";
+import { parseLocationInput } from "@/lib/location";
 
 export async function GET(request: NextRequest) {
   await connectToDatabase();
@@ -56,6 +57,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const location = parseLocationInput(body?.location);
+  if (location === undefined) {
+    return NextResponse.json({ error: "Invalid place" }, { status: 400 });
+  }
+
   await connectToDatabase();
 
   const conflictingMessage = await Message.exists({ date: postDate });
@@ -71,6 +77,7 @@ export async function POST(request: NextRequest) {
     content: content.trim(),
     date: postDate,
     media,
+    location,
   });
 
   return NextResponse.json({ post: serializePost(post) }, { status: 201 });

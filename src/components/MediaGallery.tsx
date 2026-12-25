@@ -30,26 +30,51 @@ function Slide({ item, alt, priority }: { item: PostMedia; alt: string; priority
   );
 }
 
-export default function MediaGallery({ media, alt }: { media: PostMedia[]; alt: string }) {
+const DOUBLE_TAP_MS = 320;
+
+export default function MediaGallery({
+  media,
+  alt,
+  onDoubleTap,
+}: {
+  media: PostMedia[];
+  alt: string;
+  onDoubleTap?: () => void;
+}) {
   const [index, setIndex] = useState(0);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const lastTap = useRef(0);
+
+  // Two quick taps (or a double-click) on a photo. Videos and the arrow buttons are left alone.
+  function handleTap(e: React.MouseEvent) {
+    if ((e.target as HTMLElement).closest("video, button")) return;
+    if (e.timeStamp - lastTap.current < DOUBLE_TAP_MS) {
+      lastTap.current = 0;
+      onDoubleTap?.();
+    } else {
+      lastTap.current = e.timeStamp;
+    }
+  }
 
   if (media.length === 0) return null;
 
   if (media.length === 1) {
     const item = media[0];
     return (
-      <div className="mt-6">
+      <div className="-mx-4 mt-4 sm:mx-0 sm:mt-6">
         {item.type === "video" ? (
           <video
             controls
             playsInline
             preload="metadata"
-            className="w-full rounded-2xl bg-black"
+            className="w-full bg-black sm:rounded-2xl"
             src={item.url}
           />
         ) : (
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl">
+          <div
+            className="relative aspect-[4/3] w-full select-none overflow-hidden sm:rounded-2xl"
+            onClick={handleTap}
+          >
             <Slide item={item} alt={alt} priority />
           </div>
         )}
@@ -86,9 +111,10 @@ export default function MediaGallery({ media, alt }: { media: PostMedia[]; alt: 
   }
 
   return (
-    <div className="mt-6">
+    <div className="-mx-4 mt-4 sm:mx-0 sm:mt-6">
       <div
-        className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-black"
+        className="relative aspect-[4/3] w-full select-none overflow-hidden bg-black sm:rounded-2xl"
+        onClick={handleTap}
         style={{ touchAction: "pan-y" }}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}

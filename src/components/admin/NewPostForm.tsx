@@ -4,6 +4,7 @@ import { useState, useEffect, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { MAX_MEDIA_ITEMS } from "@/lib/constants";
 import { uploadMediaFiles } from "@/lib/uploadMedia";
+import LocationPicker, { type Place } from "@/components/admin/LocationPicker";
 
 function todayInputValue(): string {
   const d = new Date();
@@ -22,6 +23,8 @@ export default function NewPostForm() {
   const [hasConflictingMessage, setHasConflictingMessage] = useState(false);
   const [checkingDate, setCheckingDate] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+  const [location, setLocation] = useState<Place | null>(null);
+  const [pickerKey, setPickerKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -84,7 +87,7 @@ export default function NewPostForm() {
       const res = await fetch("/api/posts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, content, date, media }),
+        body: JSON.stringify({ title, content, date, media, location }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error ?? "Something went wrong. Please try again.");
@@ -92,6 +95,8 @@ export default function NewPostForm() {
       setTitle("");
       setContent("");
       setFiles([]);
+      setLocation(null);
+      setPickerKey((k) => k + 1);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
@@ -136,6 +141,7 @@ export default function NewPostForm() {
           className="mt-1 w-full rounded-2xl border border-border bg-background px-4 py-2 text-sm outline-none focus:border-pink-dark disabled:opacity-50"
         />
       </div>
+      <LocationPicker key={pickerKey} value={location} onChange={setLocation} />
       {hasConflictingMessage && !checkingDate && (
         <p className="text-sm text-red-500">
           This day already has a message. Remove it first if you want to add a post instead.

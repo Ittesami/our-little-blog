@@ -3,6 +3,8 @@ import localFont from "next/font/local";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import TabBar from "@/components/TabBar";
+import SendNote from "@/components/SendNote";
 
 const poppins = localFont({
   variable: "--font-poppins",
@@ -23,12 +25,16 @@ const caveat = localFont({
 export const metadata: Metadata = {
   title: "Our Little Blog",
   description: "A cozy corner for our days together.",
+  // Lets "Add to Home Screen" on iPhone open it full screen like an app.
+  appleWebApp: { capable: true, title: "Our Blog", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  // Android: shrink the page above the keyboard, so sheets and fields are never hidden behind it.
+  interactiveWidget: "resizes-content",
   themeColor: "#fffefe",
 };
 
@@ -39,6 +45,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Navbar />
         <main className="flex-1">{children}</main>
         <Footer />
+        <TabBar />
+        <SendNote />
       </body>
     </html>
   );

@@ -1,11 +1,17 @@
 "use client";
 
-import { useRef, useState, FormEvent } from "react";
+import { useEffect, useRef, useState, FormEvent } from "react";
+import { usePathname } from "next/navigation";
+import { OPEN_NOTE_EVENT } from "@/lib/events";
+import VoiceRecorder from "@/components/VoiceRecorder";
+import SentNotes, { parseSentNotes } from "@/components/SentNotes";
+import { useStoredValue } from "@/lib/client";
 
 const MAX_LENGTH = 2000;
 
 /**
- * A floating "write me a note" button that opens a bottom sheet on phones and a centred card on larger screens.
+ * The "write me a note" sheet: a bottom sheet on phones (opened from the tab bar) and a centred card on
+ * larger screens (opened from the floating button).
  * Uses the native <dialog> element, so focus trapping, Escape-to-close and the backdrop come for free.
  */
 export default function SendNote() {
@@ -14,8 +20,15 @@ export default function SendNote() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [voice, setVoice] = useState<File | null>(null);
+  // Bumping this remounts the recorder with a clean slate after a send.
+  const [recorderKey, setRecorderKey] = useState(0);
+  const [isOpen, setIsOpen] = useState(false);
+  const [storedNotes, setStoredNotes] = useStoredValue("sent-notes");
+  const sentNotes = parseSentNotes(storedNotes);
 
   function open() {
+    setIsOpen(true);
     setSent(false);
     setError(null);
     dialogRef.current?.showModal();
@@ -25,24 +38,51 @@ export default function SendNote() {
     dialogRef.current?.close();
   }
 
+  useEffect(() => {
+    function openFromTabBar() {
+      setIsOpen(true);
+      setSent(false);
+      setError(null);
+      dialogRef.current?.showModal();
+    }
+    window.addEventListener(OPEN_NOTE_EVENT, openFromTabBar);
+    return () => window.removeEventListener(OPEN_NOTE_EVENT, openFromTabBar);
+  }, []);
+
+  // The admin pages are where notes are read, not written.
+  if (usePathname().startsWith("/admin")) return null;
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!text.trim()) {
-      setError("Write something first ♡");
+    if (!text.trim() && !voice) {
+      setError("Write or record something first ♡");
       return;
     }
 
     setSending(true);
     try {
-      const res = await fetch("/api/letters", {
+      let init: RequestInit = {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
-      });
+      };
+      if (voice) {
+        const form = new FormData();
+        form.append("text", text);
+        form.append("voice", voice);
+        init = { method: "POST", body: form };
+      }
+      const res = await fetch("/api/letters", init);
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error ?? "Couldn't send that. Please try again.");
+      const preview = text.trim() ? text.trim().slice(0, 60) : "Voice note";
+      setStoredNotes(
+        JSON.stringify([{ id: data.letter.id, preview, at: data.letter.createdAt }, ...sentNotes].slice(0, 5))
+      );
       setText("");
+      setVoice(null);
+      setRecorderKey((k) => k + 1);
       setSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't send that. Please try again.");
@@ -56,7 +96,7 @@ export default function SendNote() {
       <button
         type="button"
         onClick={open}
-        className="fab fixed right-4 z-20 flex min-h-12 items-center gap-2 rounded-full bg-pink-deep px-5 text-sm font-medium text-white shadow-lg shadow-pink-dark/30 transition-transform duration-150 active:scale-[0.97]"
+        className="fab fixed right-4 z-20 hidden min-h-12 sm:flex items-center gap-2 rounded-full bg-pink-deep px-5 text-sm font-medium text-white shadow-lg shadow-pink-dark/30 transition-transform duration-150 active:scale-[0.97]"
       >
         <span aria-hidden="true">✎</span>
         Write me a note
@@ -66,6 +106,10 @@ export default function SendNote() {
         ref={dialogRef}
         aria-labelledby="send-note-title"
         className="sheet"
+        onClose={() => {
+          setIsOpen(false);
+          setVoice(null);
+        }}
         onClick={(e) => {
           // A click on the backdrop lands on the <dialog> element itself.
           if (e.target === e.currentTarget) close();
@@ -139,6 +183,11 @@ export default function SendNote() {
               )}
             </div>
 
+            <div className="mt-3">
+              {/* Unmounted while closed, so the microphone is never left on. */}
+              {isOpen && <VoiceRecorder key={recorderKey} onChange={setVoice} />}
+            </div>
+
             <button
               type="submit"
               disabled={sending}
@@ -146,6 +195,8 @@ export default function SendNote() {
             >
               {sending ? "Sending..." : "Send note"}
             </button>
+
+            {isOpen && <SentNotes notes={sentNotes} />}
           </form>
         )}
       </dialog>

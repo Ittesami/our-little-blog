@@ -8,15 +8,32 @@ export async function proxy(request: NextRequest) {
   const isCommentRoute = /^\/api\/posts\/[^/]+\/comments/.test(pathname);
   // The visitor sends notes with a public POST; reading, marking seen and deleting are admin-only.
   const isPublicLetterSend = pathname === "/api/letters" && request.method === "POST";
+  const isHeartRoute = /^\/api\/posts\/[^/]+\/hearts$/.test(pathname);
   const isProtectedApi =
     (pathname.startsWith("/api/posts") ||
       pathname.startsWith("/api/messages") ||
       pathname.startsWith("/api/cloudinary")) &&
     request.method !== "GET" &&
-    !isCommentRoute;
-  const isProtectedLetterApi = pathname.startsWith("/api/letters") && !isPublicLetterSend;
+    !isCommentRoute &&
+    !isHeartRoute;
+  // Public: sending a note and checking whether your own notes were seen.
+  const isPublicLetterStatus = pathname === "/api/letters/status" && request.method === "GET";
+  const isProtectedLetterApi =
+    pathname.startsWith("/api/letters") && !isPublicLetterSend && !isPublicLetterStatus;
+  // Public: opening a sealed letter. Writing and deleting them is admin-only.
+  const isProtectedOpenWhenApi =
+    pathname.startsWith("/api/open-when") && !/^\/api\/open-when\/[^/]+\/open$/.test(pathname);
+  // The bucket list is shared: anyone with the link can add and tick. Deleting is admin-only
+  // (photos are also admin-only, checked inside the route).
+  const isProtectedBucketApi = pathname.startsWith("/api/bucket") && request.method === "DELETE";
 
-  if (!isAdminPage && !isProtectedApi && !isProtectedLetterApi) {
+  if (
+    !isAdminPage &&
+    !isProtectedApi &&
+    !isProtectedLetterApi &&
+    !isProtectedOpenWhenApi &&
+    !isProtectedBucketApi
+  ) {
     return NextResponse.next();
   }
 
@@ -41,5 +58,7 @@ export const config = {
     "/api/messages/:path*",
     "/api/cloudinary/:path*",
     "/api/letters/:path*",
+    "/api/open-when/:path*",
+    "/api/bucket/:path*",
   ],
 };

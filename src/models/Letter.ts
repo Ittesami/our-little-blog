@@ -4,6 +4,7 @@ import { Schema, model, models, Types } from "mongoose";
 export interface ILetter {
   _id: Types.ObjectId;
   text: string;
+  audio?: { url: string; publicId: string } | null;
   seenAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -11,7 +12,12 @@ export interface ILetter {
 
 const LetterSchema = new Schema<ILetter>(
   {
-    text: { type: String, required: true, maxlength: 2000 },
+    // Empty when the note is only a voice recording.
+    text: { type: String, default: "", maxlength: 2000 },
+    audio: {
+      type: new Schema({ url: String, publicId: String }, { _id: false }),
+      default: null,
+    },
     seenAt: { type: Date, default: null, index: true },
   },
   { timestamps: true }

@@ -4,6 +4,7 @@ export interface IMessage {
   _id: Types.ObjectId;
   date: Date;
   text: string;
+  audio?: { url: string; publicId: string } | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -11,7 +12,12 @@ export interface IMessage {
 const MessageSchema = new Schema<IMessage>(
   {
     date: { type: Date, required: true, unique: true, index: true },
-    text: { type: String, required: true, maxlength: 2000 },
+    // Empty when the message is only a voice note.
+    text: { type: String, default: "", maxlength: 2000 },
+    audio: {
+      type: new Schema({ url: String, publicId: String }, { _id: false }),
+      default: null,
+    },
   },
   { timestamps: true }
 );

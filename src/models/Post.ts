@@ -15,6 +15,8 @@ export interface IPost {
   date: Date;
   media: IMediaItem[];
   commentCount: number;
+  hearts: number;
+  location?: { name: string; lat: number; lng: number } | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -35,6 +37,14 @@ const PostSchema = new Schema<IPost>(
     date: { type: Date, required: true, index: true },
     media: { type: [MediaItemSchema], default: [] },
     commentCount: { type: Number, default: 0 },
+    hearts: { type: Number, default: 0 },
+    location: {
+      type: new Schema(
+        { name: { type: String, default: "" }, lat: { type: Number, required: true }, lng: { type: Number, required: true } },
+        { _id: false }
+      ),
+      default: null,
+    },
   },
   { timestamps: true }
 );

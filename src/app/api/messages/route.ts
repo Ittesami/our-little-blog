@@ -4,6 +4,8 @@ import Message from "@/models/Message";
 import Post from "@/models/Post";
 import { serializeMessage } from "@/lib/serialize";
 import { parseDateOnly, startOfUtcToday, utcDayRange } from "@/lib/date";
+import { parseAssetInput } from "@/lib/audio";
+import { deleteMedia } from "@/lib/cloudinary";
 
 export async function GET(request: NextRequest) {
   await connectToDatabase();
@@ -38,8 +40,13 @@ export async function POST(request: NextRequest) {
   const text = typeof body.text === "string" ? body.text.trim() : "";
   const dateValue = typeof body.date === "string" ? body.date : null;
 
-  if (!text) {
-    return NextResponse.json({ error: "Message text is required" }, { status: 400 });
+  // `audio` left out keeps whatever is saved; `null` removes it.
+  const audio = body.audio === undefined ? undefined : parseAssetInput(body.audio);
+  if (body.audio !== undefined && audio === undefined) {
+    return NextResponse.json({ error: "Invalid voice note" }, { status: 400 });
+  }
+  if (text.length > 2000) {
+    return NextResponse.json({ error: "Messages can be up to 2000 characters." }, { status: 400 });
   }
   const day = dateValue ? parseDateOnly(dateValue) : null;
   if (!day) {
@@ -57,11 +64,21 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const existing = await Message.findOne({ date: day });
+  const nextAudio = audio === undefined ? existing?.audio ?? null : audio;
+  if (!text && !nextAudio) {
+    return NextResponse.json({ error: "Write or record something first." }, { status: 400 });
+  }
+
   const message = await Message.findOneAndUpdate(
     { date: day },
-    { text },
-    { upsert: true, new: true }
+    { text, audio: nextAudio },
+    { upsert: true, returnDocument: "after" }
   );
+
+  if (existing?.audio?.publicId && existing.audio.publicId !== nextAudio?.publicId) {
+    await deleteMedia(existing.audio.publicId, "video").catch((e) => console.error("Voice cleanup failed", e));
+  }
 
   return NextResponse.json({ message: serializeMessage(message) }, { status: 201 });
 }
